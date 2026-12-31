@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حكاية عمري — هدية رقمية</title>
+  <style>
+    :root {
+      --bg: #f6f1ec;
+      --card: #fffdfb;
+      --ink: #2b231e;
+      --muted: #6f6259;
+      --accent: #8f242c;
+      --accent-soft: #ead4d6;
+      --border: #e5dbd2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.85;
+    }
+    .lock-screen {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .lock-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(43, 35, 30, 0.08);
+    }
+    .lock-box h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    .lock-box p { margin: 0 0 18px; color: var(--muted); font-size: 0.95rem; }
+    .lock-box input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      font-size: 1.05rem;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-soft { background: var(--accent-soft); color: var(--accent); }
+    .btn-outline { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+    .error-msg { color: var(--accent); font-size: 0.9rem; min-height: 24px; margin-top: 8px; }
+
+    .app {
+      display: none;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+    .topbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 18px;
+      margin-top: 14px;
+      box-shadow: 0 8px 24px rgba(43, 35, 30, 0.05);
+    }
+    .step { color: var(--muted); font-size: 0.85rem; margin: 0 0 8px; }
+    .date { color: var(--muted); font-size: 0.95rem; margin-top: 12px; }
+    .media-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    .media-card img,
+    .media-card video {
+      width: 100%;
+      display: block;
+      max-height: 520px;
+      object-fit: cover;
+      background: #12100f;
+    }
+    .media-caption { padding: 14px 16px; }
+    .media-caption h4 { margin: 0 0 4px; font-size: 1rem; }
+    .media-caption p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .dot.active { width: 26px; background: var(--accent); }
+
+    dialog {
+      width: min(92vw, 440px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      background: var(--card);
+      color: var(--ink);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    dialog video { width: 100%; border-radius: 14px; background: #000; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <section id="lockScreen" class="lock-screen">
+    <div class="lock-box">
+      <h1>حكاية عمري</h1>
+      <p>أدخل الرقم السري لفتح الهدية</p>
+      <input id="passInput" type="password" inputmode="numeric" placeholder="•••••••" autocomplete="off" />
+      <button id="unlockBtn" class="btn btn-primary" type="button">فتح الهدية</button>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+  </section>
+
+  <main id="app" class="app">
+    <header class="topbar">
+      <button id="lockBtn" class="btn btn-outline" type="button">قفل</button>
+      <button id="momentBtn" class="btn btn-soft" type="button">● لحظة لكم</button>
+      <span id="counterBadge" class="step" style="margin:0;">4/1</span>
+    </header>
+
+    <section id="storyContainer"></section>
+
+    <div class="nav-row">
+      <button id="prevBtn" class="btn btn-outline" type="button">→ السابق</button>
+      <div id="dots" class="dots"></div>
+      <button id="nextBtn" class="btn btn-primary" style="width:auto;" type="button">التالي ←</button>
+    </div>
+
+    <section aria-label="محطاتنا">
+      <article class="media-card">
+        <video src="first-meet.Mp4" controls playsinline preload="metadata"></video>
+        <div class="media-caption">
+          <h4>1. أول ما تعرفنا</h4>
+          <p>الصدفة اللي غيّرت ترتيب الأيام وصارت أجمل بداية.</p>
+        </div>
+      </article>
+
+      <article class="media-card">
+        <img src="01.jpg" alt="بشارة الحمل بأحمد" loading="lazy" />
+        <div class="media-caption">
+          <h4>2. فرحتنا بأحمد</h4>
+          <p>اللحظة اللي عرفنا فيها إن عائلتنا بتكبر.</p>
+        </div>
+      </article>
+
+      <article class="media-card">
+        <img src="02.JPG" alt="أول ما انولد أحمد" loading="lazy" />
+        <div class="media-caption">
+          <h4>3. أول ما انولد أحمد</h4>
+          <p>قطعة من قلبي ومنك نورت حياتنا.</p>
+        </div>
+      </article>
+
+      <article class="media-card">
+        <img src="03.JPG" alt="بشارة الحمل بالبيبي الجديد" loading="lazy" />
+        <div class="media-caption">
+          <h4>4. فصل جديد ينتظرنا</h4>
+          <p>روح صغيرة ثانية تكمل حكايتنا.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="momentDialog">
+    <div class="modal-head">
+      <strong>لحظة لكم</strong>
+      <button id="closeMomentBtn" class="btn btn-outline" type="button">إغلاق</button>
+    </div>
+    <video id="momentVideo" src="moment.mp4" controls playsinline preload="metadata"></video>
+    <p style="margin-top:8px;">القدر جابك وأنا ممنون للأقدار جداً</p>
+  </dialog>
+
+  <script>
+    const PASSWORDS = new Set(["2732022", "٢٧٣٢٠٢٢"]);
+    const CARDS = [
+      `
+        <p class="step">4/1</p>
+        <hr style="border:0;border-top:1px solid var(--border);margin:12px 0 24px;" />
+        <h2 style="text-align:center;font-size:1.7rem;margin:28px 0 10px;">إلى زوجي حبيبي، حكاية عمري.. ❤️</h2>
+        <p class="date" style="text-align:center;letter-spacing:2px;">27.03.2022</p>
+        <hr style="border:0;border-top:1px solid var(--border);margin:24px 0 12px;" />
+      `,
+      `
+        <p class="step">4/2</p>
+        <h3 style="text-align:left;color:var(--accent);margin-top:0;">27 مارس 2022..</h3>
+        <hr style="border:0;border-top:1px solid var(--border);margin:8px 0 16px;" />
+        <p>ما كنت أعرف وقتها وش تخبّي لنا الأيام، ولا كنت أتخيّل إن بداية حكايتنا بتوصلنا لكل هالتفاصيل الجميلة اللي نعيشها اليوم.</p>
+        <p>بدأنا بشخصين جمعهم الحب، ومع مرور الأيام صرنا أكثر من مجرد شخصين يحبون بعض. صرنا حياة مشتركة، وذكريات، وأحلام، وبيت، وصارت لنا حكاية أكبر منّا.</p>
+        <p>واليوم، لما أرجع أناظر رحلتنا، أشوف أشياء كثيرة تستحق الامتنان. أشوف أحمد، قطعة من قلبي ومنك، أشوف ضحكته وتفاصيله اللي خلت للحياة معنى مختلف، وأشوف روحًا صغيرة ثانية تكبر بين ضلوعي، جاية تكمل عائلتنا وتضيف لحكايتنا فصلًا جديدًا.</p>
+      `,
+      `
+        <p class="step">4/3</p>
+        <h3 style="color:var(--accent);margin-top:0;">تدري وش أكثر شيء يلامس قلبي؟</h3>
+        <hr style="border:0;border-top:1px solid var(--border);margin:8px 0 16px;" />
+        <p>إن الشخص اللي بدأت معه الحكاية، صار هو نفسه الشخص اللي أشاركه أجمل أدواري في الحياة؛ صرت أمًا لطفلنا، وأنت أبوه، وصار عندنا عالم صغير يحمل شيئًا منّا الاثنين.</p>
+        <p>ما أقول إن الطريق كان دائمًا سهلًا، ولا إننا كنّا دائمًا نفهم بعض بالطريقة الصحيحة، لكني أؤمن أن الحب الحقيقي مو بس في اللحظات الحلوة، الحب في الرغبة إننا نرجع لبعض، نفهم بعض، ونبني شيئًا يستحق كل التعب.</p>
+        <p>يا زوجي وحبيبي، ما أتمنى نكون مجرد ذكرى جميلة لبعض، أتمنى نكون العمر كله. أتمنى نشوف أحمد يكبر، ونستقبل طفلنا الثاني، ونشوف أحلامنا تتحقق، ونكبر بالعمر وتبقى بيننا نفس اللهفة، ونرجع بعد سنين نحكي عن بدايتنا ونبتسم.</p>
+      `,
+      `
+        <p class="step">4/4</p>
+        <p>لو رجع فيني الزمن إلى 27 مارس 2022، ما أقدر أوعدك إن كل شيء بيكون سهل، لكن أقدر أقول لك إني بتمنى نعيش حكايتنا مرة ثانية بكل تفاصيلها.</p>
+        <p>أنت مو بس بداية قصة حبّي، أنت شريك الحياة اللي صارت لنا منها عائلة.</p>
+        <p>كل سنة وأنت حبيبي، وكل سنة وإحنا عائلة تكبر بالحب، وكل سنة وقلبي يختارك من جديد.</p>
+        <p>منّي، لك، ولعائلتنا الصغيرة التي أصبحت أجمل ما في عمري.</p>
+        <p style="text-align:center;font-size:1.35rem;margin:18px 0 4px;">أحبك. 🤍</p>
+        <p class="date" style="text-align:center;margin-top:0;">27.03.2022 – إلى الأبد.</p>
+      `
+    ];
+
+    let index = 0;
+    const lockScreen = document.getElementById("lockScreen");
+    const app = document.getElementById("app");
+    const passInput = document.getElementById("passInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const storyContainer = document.getElementById("storyContainer");
+    const counterBadge = document.getElementById("counterBadge");
+    const dotsEl = document.getElementById("dots");
+    const momentDialog = document.getElementById("momentDialog");
+    const momentVideo = document.getElementById("momentVideo");
+
+    function renderCard() {
+      storyContainer.innerHTML = `<div class="card">${CARDS[index]}</div>`;
+      counterBadge.textContent = `4/${index + 1}`;
+      document.getElementById("prevBtn").disabled = index === 0;
+      document.getElementById("nextBtn").textContent = index === CARDS.length - 1 ? "إلى الأبد" : "التالي ←";
+      [...dotsEl.children].forEach((dot, i) => dot.classList.toggle("active", i === index));
+    }
+
+    function buildDots() {
+      dotsEl.innerHTML = "";
+      CARDS.forEach((_, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "dot" + (i === index ? " active" : "");
+        b.setAttribute("aria-label", `البطاقة ${i + 1}`);
+        b.addEventListener("click", () => { index = i; renderCard(); });
+        dotsEl.appendChild(b);
+      });
+    }
+
+    function unlock() {
+      const val = passInput.value.trim();
+      if (PASSWORDS.has(val)) {
+        sessionStorage.setItem("gift_unlocked", "1");
+        errorMsg.textContent = "";
+        lockScreen.style.display = "none";
+        app.style.display = "block";
+        buildDots();
+        renderCard();
+      } else {
+        errorMsg.textContent = "الرقم السري غير صحيح.";
+      }
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", unlock);
+    passInput.addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
+    document.getElementById("lockBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("gift_unlocked");
+      passInput.value = "";
+      app.style.display = "none";
+      lockScreen.style.display = "grid";
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (index > 0) { index--; renderCard(); }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (index < CARDS.length - 1) { index++; renderCard(); }
+    });
+    document.getElementById("momentBtn").addEventListener("click", () => {
+      momentDialog.showModal();
+    });
+    document.getElementById("closeMomentBtn").addEventListener("click", () => {
+      momentVideo.pause();
+      momentDialog.close();
+    });
+
+    if (sessionStorage.getItem("gift_unlocked") === "1") {
+      lockScreen.style.display = "none";
+      app.style.display = "block";
+      buildDots();
+      renderCard();
+    }
+  </script>
+</body>
+</html>
